@@ -158,7 +158,6 @@ const Admin = () => {
               disabled={isLoggingIn}
               whileHover={{ scale: 1.02, boxShadow: "0 0 24px rgba(139,92,246,0.4)" }}
               whileTap={{ scale: 0.97 }}
-              type="submit"
               className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white py-3.5 rounded-xl font-semibold transition-all shadow-lg shadow-purple-500/20"
             >
               {isLoggingIn ? "Authenticating…" : "Access Dashboard"}
