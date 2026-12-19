@@ -35,20 +35,18 @@ import {
 const handlePdfDownload = async (e, fileUrl, fallbackName) => {
   if (e && e.preventDefault) e.preventDefault();
   try {
-    const response = await fetch(fileUrl);
-    if (!response.ok) throw new Error("Network response was not ok");
-    const blob = await response.blob();
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const response = await axios.get(fileUrl, { responseType: "blob", timeout: 30000 });
+    const url = window.URL.createObjectURL(response.data);
+    const link = document.createElement("a");
     link.href = url;
-    link.setAttribute('download', fallbackName);
+    link.setAttribute("download", fallbackName);
     document.body.appendChild(link);
     link.click();
-    link.parentNode.removeChild(link);
-    window.URL.revokeObjectURL(url);
+    link.remove();
+    window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
   } catch (error) {
-    console.error("Error downloading PDF:", error);
-    window.open(fileUrl, '_blank');
+    console.error("Protected PDF download failed:", error);
+    window.alert(error.response?.status === 401 ? "Your dashboard session expired. Please sign in again." : "Unable to download this file.");
   }
 };
 
@@ -60,15 +58,36 @@ const Admin = () => {
   const [error, setError] = useState("");
   const [showPw, setShowPw] = useState(false);
 
-  const handleLogin = (e) => {
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (password === "1234") {
-      setIsAuthenticated(true);
-      setError("");
-    } else {
-      setError("Incorrect password");
-      setTimeout(() => setError(""), 2500);
+    if (!password) {
+      setError("Enter the dashboard password.");
+      return;
     }
+    setIsLoggingIn(true);
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL;
+      if (!apiUrl) throw new Error("The dashboard API URL is not configured.");
+      const response = await axios.post(`${apiUrl}/api/admin/login`, { password }, { timeout: 15000 });
+      if (!response.data?.token) throw new Error("The authentication service returned no session token.");
+      axios.defaults.headers.common.Authorization = `Bearer ${response.data.token}`;
+      setPassword("");
+      setError("");
+      setIsAuthenticated(true);
+    } catch (loginError) {
+      delete axios.defaults.headers.common.Authorization;
+      setError(loginError.response?.data?.message || loginError.message || "Dashboard login failed.");
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleLogout = () => {
+    delete axios.defaults.headers.common.Authorization;
+    setIsAuthenticated(false);
+    setPassword("");
   };
 
   if (!isAuthenticated) {
@@ -135,12 +154,13 @@ const Admin = () => {
             </AnimatePresence>
 
             <motion.button
+              type="submit"
+              disabled={isLoggingIn}
               whileHover={{ scale: 1.02, boxShadow: "0 0 24px rgba(139,92,246,0.4)" }}
               whileTap={{ scale: 0.97 }}
-              type="submit"
               className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white py-3.5 rounded-xl font-semibold transition-all shadow-lg shadow-purple-500/20"
             >
-              Access Dashboard
+              {isLoggingIn ? "Authenticating…" : "Access Dashboard"}
             </motion.button>
           </form>
         </motion.div>
@@ -148,7 +168,7 @@ const Admin = () => {
     );
   }
 
-  return <Dashboard onLogout={() => setIsAuthenticated(false)} />;
+  return <Dashboard onLogout={handleLogout} />;
 };
 
 /* ================= DATA ================= */
