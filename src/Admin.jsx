@@ -323,7 +323,7 @@ const ViewModal = ({ item, type, onClose }) => {
               <motion.button
                 whileHover={{ scale: 1.02, boxShadow: "0 0 20px rgba(139,92,246,0.3)" }}
                 whileTap={{ scale: 0.97 }}
-                onClick={(e) => handlePdfDownload(e, `${import.meta.env.VITE_ABSTRACT_API_URL}/abstracts/file/${item._id}`, `${item.firstName || 'abstract'}.pdf`)}
+                onClick={(e) => handlePdfDownload(e, `${import.meta.env.VITE_API_URL}/abstracts/file/${item._id}`, `${item.firstName || 'abstract'}.pdf`)}
                 className="flex items-center justify-center space-x-2 w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-2.5 rounded-xl transition-all mt-2"
               >
                 <Download size={16} />
