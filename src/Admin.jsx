@@ -35,7 +35,10 @@ import {
 const handlePdfDownload = async (e, fileUrl, fallbackName) => {
   if (e && e.preventDefault) e.preventDefault();
   try {
-    const response = await fetch(fileUrl);
+    const adminToken = axios.defaults.headers.common.Authorization;
+    const response = await fetch(fileUrl, {
+      headers: adminToken ? { Authorization: adminToken } : {},
+    });
     if (!response.ok) throw new Error("Network response was not ok");
     const blob = await response.blob();
     const url = window.URL.createObjectURL(blob);
