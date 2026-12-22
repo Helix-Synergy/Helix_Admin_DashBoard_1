@@ -60,14 +60,22 @@ const Admin = () => {
   const [error, setError] = useState("");
   const [showPw, setShowPw] = useState(false);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (password === "1234") {
+    setError("");
+    try {
+      const response = await axios.post(
+        `${import.meta.env.VITE_API_URL}/api/admin/login`,
+        { password }
+      );
+      if (!response.data?.token) throw new Error("Authentication response was incomplete.");
+      axios.defaults.headers.common.Authorization = `Bearer ${response.data.token}`;
       setIsAuthenticated(true);
-      setError("");
-    } else {
-      setError("Incorrect password");
-      setTimeout(() => setError(""), 2500);
+      setPassword("");
+    } catch (loginError) {
+      delete axios.defaults.headers.common.Authorization;
+      setError(loginError.response?.data?.message || "Unable to sign in. Please check your credentials.");
+      setTimeout(() => setError(""), 3500);
     }
   };
 
@@ -148,7 +156,7 @@ const Admin = () => {
     );
   }
 
-  return <Dashboard onLogout={() => setIsAuthenticated(false)} />;
+  return <Dashboard onLogout={() => { delete axios.defaults.headers.common.Authorization; setIsAuthenticated(false); }} />;
 };
 
 /* ================= DATA ================= */
