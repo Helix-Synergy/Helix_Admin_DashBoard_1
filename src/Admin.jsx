@@ -35,7 +35,10 @@ import {
 const handlePdfDownload = async (e, fileUrl, fallbackName) => {
   if (e && e.preventDefault) e.preventDefault();
   try {
-    const response = await fetch(fileUrl);
+    const adminToken = axios.defaults.headers.common.Authorization;
+    const response = await fetch(fileUrl, {
+      headers: adminToken ? { Authorization: adminToken } : {},
+    });
     if (!response.ok) throw new Error("Network response was not ok");
     const blob = await response.blob();
     const url = window.URL.createObjectURL(blob);
@@ -60,14 +63,22 @@ const Admin = () => {
   const [error, setError] = useState("");
   const [showPw, setShowPw] = useState(false);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (password === "1234") {
+    setError("");
+    try {
+      const response = await axios.post(
+        `${import.meta.env.VITE_API_URL}/api/admin/login`,
+        { password }
+      );
+      if (!response.data?.token) throw new Error("Authentication response was incomplete.");
+      axios.defaults.headers.common.Authorization = `Bearer ${response.data.token}`;
       setIsAuthenticated(true);
-      setError("");
-    } else {
-      setError("Incorrect password");
-      setTimeout(() => setError(""), 2500);
+      setPassword("");
+    } catch (loginError) {
+      delete axios.defaults.headers.common.Authorization;
+      setError(loginError.response?.data?.message || "Unable to sign in. Please check your credentials.");
+      setTimeout(() => setError(""), 3500);
     }
   };
 
@@ -148,37 +159,37 @@ const Admin = () => {
     );
   }
 
-  return <Dashboard onLogout={() => setIsAuthenticated(false)} />;
+  return <Dashboard onLogout={() => { delete axios.defaults.headers.common.Authorization; setIsAuthenticated(false); }} />;
 };
 
 /* ================= DATA ================= */
 
 const CONFERENCES = [
-  { name: "FOODMEET 2026", domain: "foodmeet.helixconferences.com", id: "FOODMEET-2026" },
-  { name: "FOODMICRO 2026", domain: "foodmicrobiome.helixconferences.com", id: "FOODMICRO-2026" },
-  { name: "AGRIREGEN 2026", domain: "agritech.helixconferences.com", id: "AGRIREGEN-2026" },
-  { name: "FOODTECH 2026", domain: "foodtech.helixconferences.com", id: "FOODTECH-2026" },
-  { name: "MILLETS 2026", domain: "millets.helixconferences.com", id: "MILLETS-2026" },
-  { name: "MEDICLAVE 2026", domain: "mediclave.helixconferences.com", id: "MEDICLAVE 2026" },
-  { name: "DIGIPATH 2026", domain: "digital-pathology.helixconferences.com", id: "DIGIPATH-2026" },
-  { name: "PRECISION MEDICINE 2026", domain: "precisionmedicine.helixconferences.com", id: "PRECISIONMEDICINE-2026" },
-  { name: "AESTHETICA 2026", domain: "cosmetology.helixconferences.com", id: "AESTHETICA-2026" },
-  { name: "BIOCON 2026", domain: "biocon.helixconferences.com", id: "BIOCON-2026" },
-  { name: "SYNBIO 2026", domain: "syntheticbiology.helixconferences.com", id: "SYNBIO-2026" },
-  { name: "MICROBIOME 2026", domain: "microbiome.helixconferences.com", id: "MICROBIOME-2026" },
-  { name: "RARE DISEASE 2026", domain: "raredisease.helixconferences.com", id: "RAREDISEASE-2026" },
-  { name: "QUANTUMTECH 2026", domain: "quantumtech.helixconferences.com", id: "QUANTUMTECH-2026" },
-  { name: "ZEROTRUSTAI 2026", domain: "zerotrust-ai.helixconferences.com", id: "ZEROTRUSTAI-2026" },
-  { name: "SMART MATERIALS 2026", domain: "smartmaterials.helixconferences.com", id: "SMARTMATERIALS-2026" },
-  { name: "MATENERGY 2026", domain: "advancedmaterials.helixconferences.com", id: "MATENERGY-2026" },
-  { name: "PHARMATECH 2026", domain: "pharmatech.helixconferences.com", id: "PHARMTECH-2026" },
-  { name: "AI DRUG 2026", domain: "drugdiscovery.helixconferences.com", id: "AIDRUG-2026" },
-  { name: "CELLGENE 2026", domain: "cellgene.helixconferences.com", id: "CELLGENE-2026" },
-  { name: "PHARMACCESS 2026", domain: "pharma.helixconferences.com", id: "PHARMACCESS-2026" },
-  { name: "NURSE SUMMIT 2026", domain: "nursesummit.helixconferences.com", id: "NURSESUMMIT-2026" },
-  { name: "AI NURSE 2026", domain: "nursing.helixconferences.com", id: "AINURSE-2026" },
-  { name: "ER SUMMIT 2026", domain: "criticalcare.helixconferences.com", id: "ER-SUMMIT-2026" },
-  { name: "NURSE LEAD 2026", domain: "nursingleadership.helixconferences.com", id: "NURSELEAD-2026" },
+  { name: "FOODMEET 2027", domain: "foodmeet.helixconferences.com", id: "FOODMEET-2026" },
+  { name: "FOODMICRO 2027", domain: "foodmicrobiome.helixconferences.com", id: "FOODMICRO-2026" },
+  { name: "AGRIREGEN 2027", domain: "agritech.helixconferences.com", id: "AGRIREGEN-2026" },
+  { name: "FOODTECH 2027", domain: "foodtech.helixconferences.com", id: "FOODTECH-2026" },
+  { name: "MILLETS 2027", domain: "millets.helixconferences.com", id: "MILLETS-2026" },
+  { name: "MEDICLAVE 2027", domain: "mediclave.helixconferences.com", id: "MEDICLAVE 2027" },
+  { name: "DIGIPATH 2027", domain: "digital-pathology.helixconferences.com", id: "DIGIPATH-2026" },
+  { name: "PRECISION MEDICINE 2027", domain: "precisionmedicine.helixconferences.com", id: "PRECISIONMEDICINE-2026" },
+  { name: "AESTHETICA 2027", domain: "cosmetology.helixconferences.com", id: "AESTHETICA-2026" },
+  { name: "BIOCON 2027", domain: "biocon.helixconferences.com", id: "BIOCON-2026" },
+  { name: "SYNBIO 2027", domain: "syntheticbiology.helixconferences.com", id: "SYNBIO-2026" },
+  { name: "MICROBIOME 2027", domain: "microbiome.helixconferences.com", id: "MICROBIOME-2026" },
+  { name: "RARE DISEASE 2027", domain: "raredisease.helixconferences.com", id: "RAREDISEASE-2026" },
+  { name: "QUANTUMTECH 2027", domain: "quantumtech.helixconferences.com", id: "QUANTUMTECH-2026" },
+  { name: "ZEROTRUSTAI 2027", domain: "zerotrust-ai.helixconferences.com", id: "ZEROTRUSTAI-2026" },
+  { name: "SMART MATERIALS 2027", domain: "smartmaterials.helixconferences.com", id: "SMARTMATERIALS-2026" },
+  { name: "MATENERGY 2027", domain: "advancedmaterials.helixconferences.com", id: "MATENERGY-2026" },
+  { name: "PHARMATECH 2027", domain: "pharmatech.helixconferences.com", id: "PHARMTECH-2026" },
+  { name: "AI DRUG 2027", domain: "drugdiscovery.helixconferences.com", id: "AIDRUG-2026" },
+  { name: "CELLGENE 2027", domain: "cellgene.helixconferences.com", id: "CELLGENE-2026" },
+  { name: "PHARMACCESS 2027", domain: "pharma.helixconferences.com", id: "PHARMACCESS-2026" },
+  { name: "NURSE SUMMIT 2027", domain: "nursesummit.helixconferences.com", id: "NURSESUMMIT-2026" },
+  { name: "AI NURSE 2027", domain: "nursing.helixconferences.com", id: "AINURSE-2026" },
+  { name: "ER SUMMIT 2027", domain: "criticalcare.helixconferences.com", id: "ER-SUMMIT-2026" },
+  { name: "NURSE LEAD 2027", domain: "nursingleadership.helixconferences.com", id: "NURSELEAD-2026" },
 ];
 
 /* ================= VIEW MODAL ================= */
@@ -312,7 +323,7 @@ const ViewModal = ({ item, type, onClose }) => {
               <motion.button
                 whileHover={{ scale: 1.02, boxShadow: "0 0 20px rgba(139,92,246,0.3)" }}
                 whileTap={{ scale: 0.97 }}
-                onClick={(e) => handlePdfDownload(e, `${import.meta.env.VITE_ABSTRACT_API_URL}/abstracts/file/${item._id}`, `${item.firstName || 'abstract'}.pdf`)}
+                onClick={(e) => handlePdfDownload(e, `${import.meta.env.VITE_API_URL}/abstracts/file/${item._id}`, `${item.firstName || 'abstract'}.pdf`)}
                 className="flex items-center justify-center space-x-2 w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-2.5 rounded-xl transition-all mt-2"
               >
                 <Download size={16} />
